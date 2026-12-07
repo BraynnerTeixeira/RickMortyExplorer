@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.rickmortyexplorer.domain.usecase.GetCharactersUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class CharactersViewModel(
     private val getCharacters: GetCharactersUseCase,
@@ -14,18 +18,73 @@ class CharactersViewModel(
     private val _uiState = MutableStateFlow<CharactersUiState>(CharactersUiState.Loading)
     val uiState = _uiState.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
+
+    private var currentPage = 1
+    private var request: Job? = null
+
     init {
         loadCharacters()
     }
 
-    private fun loadCharacters() {
-        viewModelScope.launch {
+    fun search(query: String) {
+        if (_searchQuery.value == query) return
+        _searchQuery.value = query
+        loadCharacters(debounce = true)
+    }
+
+    fun retry() {
+        loadCharacters()
+    }
+
+    fun loadNextPage() {
+        val state = _uiState.value as? CharactersUiState.Success ?: return
+        if (!state.hasNextPage || state.isLoadingMore) return
+
+        _uiState.value = state.copy(isLoadingMore = true, hasPaginationError = false)
+        val nextPage = currentPage + 1
+        val query = _searchQuery.value.trim().ifEmpty { null }
+
+        request = viewModelScope.launch {
             try {
-                val result = getCharacters(page = 1)
-                _uiState.value = CharactersUiState.Success(result.characters)
+                val result = getCharacters(page = nextPage, name = query)
+                ensureActive()
+                currentPage = nextPage
+                _uiState.value = state.copy(
+                    characters = state.characters + result.characters,
+                    hasNextPage = result.hasNextPage,
+                    isLoadingMore = false,
+                    hasPaginationError = false,
+                )
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
+                ensureActive()
+                _uiState.value = state.copy(hasPaginationError = true)
+            }
+        }
+    }
+
+    private fun loadCharacters(debounce: Boolean = false) {
+        request?.cancel()
+        currentPage = 1
+        _uiState.value = CharactersUiState.Loading
+        val query = _searchQuery.value.trim().ifEmpty { null }
+
+        request = viewModelScope.launch {
+            try {
+                if (debounce) delay(350.milliseconds)
+                val result = getCharacters(page = 1, name = query)
+                ensureActive()
+                _uiState.value = CharactersUiState.Success(
+                    characters = result.characters,
+                    hasNextPage = result.hasNextPage,
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                ensureActive()
                 _uiState.value = CharactersUiState.Error
             }
         }

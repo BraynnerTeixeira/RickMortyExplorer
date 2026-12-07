@@ -12,4 +12,7 @@
     <string name="character_gender">Gênero</string>
     <string name="character_origin">Origem</string>
     <string name="character_location">Última localização</string>
+    <string name="characters_search">Buscar por nome</string>
+    <string name="characters_page_error">Não foi possível carregar mais personagens.</string>
+    <string name="retry">Tentar novamente</string>
 </resources>

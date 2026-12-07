@@ -13,32 +13,45 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.rickmortyexplorer.R
 import br.com.rickmortyexplorer.domain.model.Character
@@ -47,6 +60,8 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -55,10 +70,18 @@ fun CharactersScreen(
     viewModel: CharactersViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    var searchText by rememberSaveable { mutableStateOf(searchQuery) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        if (searchText != searchQuery) viewModel.search(searchText)
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().imePadding()) {
             Column(modifier = Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp)) {
                 Text(
                     text = stringResource(R.string.characters_title),
@@ -71,18 +94,54 @@ fun CharactersScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = searchText,
+                    onValueChange = { query ->
+                        searchText = query
+                        viewModel.search(query)
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.characters_search)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                )
             }
 
             when (val currentState = state) {
                 CharactersUiState.Loading -> CharacterListLoading()
-                CharactersUiState.Error -> StateMessage(stringResource(R.string.characters_error))
+                CharactersUiState.Error -> StateMessage(
+                    message = stringResource(R.string.characters_error),
+                    onRetry = viewModel::retry,
+                )
                 is CharactersUiState.Success -> {
                     if (currentState.characters.isEmpty()) {
                         StateMessage(stringResource(R.string.characters_empty))
                     } else {
+                        LaunchedEffect(
+                            listState,
+                            currentState.characters.size,
+                            currentState.hasNextPage,
+                            currentState.isLoadingMore,
+                            currentState.hasPaginationError,
+                        ) {
+                            if (currentState.hasNextPage && !currentState.isLoadingMore && !currentState.hasPaginationError) {
+                                snapshotFlow {
+                                    val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                                    lastVisible >= currentState.characters.lastIndex
+                                }.distinctUntilChanged().collect { atEnd ->
+                                    if (atEnd) viewModel.loadNextPage()
+                                }
+                            }
+                        }
                         CharacterList(
                             characters = currentState.characters,
                             listState = listState,
+                            isLoadingMore = currentState.isLoadingMore,
+                            hasPaginationError = currentState.hasPaginationError,
+                            onLoadNextPage = viewModel::loadNextPage,
                             onCharacterClick = onCharacterClick,
                         )
                     }
@@ -96,6 +155,9 @@ fun CharactersScreen(
 private fun CharacterList(
     characters: List<Character>,
     listState: LazyListState = rememberLazyListState(),
+    isLoadingMore: Boolean = false,
+    hasPaginationError: Boolean = false,
+    onLoadNextPage: () -> Unit = {},
     onCharacterClick: (Character) -> Unit,
 ) {
     LazyColumn(
@@ -127,6 +189,26 @@ private fun CharacterList(
                 )
             }
         }
+        if (isLoadingMore) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
+            }
+        }
+        if (hasPaginationError) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stringResource(R.string.characters_page_error))
+                    TextButton(onClick = onLoadNextPage) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -134,9 +216,7 @@ private fun CharacterList(
 private fun CharacterListLoading() {
     val description = stringResource(R.string.characters_loading)
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .semantics { contentDescription = description },
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator()
@@ -144,9 +224,18 @@ private fun CharacterListLoading() {
 }
 
 @Composable
-private fun StateMessage(message: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+private fun StateMessage(message: String, onRetry: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         Text(text = message, style = MaterialTheme.typography.bodyLarge)
+        if (onRetry != null) {
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.retry))
+            }
+        }
     }
 }
 
@@ -170,6 +259,6 @@ private fun CharacterListPreview() {
 @Composable
 private fun StateMessagePreview() {
     MaterialTheme {
-        StateMessage(stringResource(R.string.characters_error))
+        StateMessage(stringResource(R.string.characters_error), onRetry = {})
     }
 }
