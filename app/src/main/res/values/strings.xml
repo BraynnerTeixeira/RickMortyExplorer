@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Rick &amp; Morty Explorer</string>
+    <string name="characters_title">Personagens</string>
+    <string name="characters_subtitle">Explore o universo de Rick e Morty</string>
+    <string name="characters_loading">Carregando personagens</string>
+    <string name="characters_empty">Nenhum personagem encontrado.</string>
+    <string name="characters_error">Não foi possível carregar os personagens.</string>
+    <string name="character_image_description">Imagem de %1$s</string>
 </resources>
