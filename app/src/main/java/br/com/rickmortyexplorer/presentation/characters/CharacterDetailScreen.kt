@@ -29,10 +29,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.rickmortyexplorer.R
 import br.com.rickmortyexplorer.domain.model.Character
+import br.com.rickmortyexplorer.presentation.favorites.FavoriteButton
 import coil3.compose.AsyncImage
 
 @Composable
-fun CharacterDetailScreen(character: Character, onBack: () -> Unit) {
+fun CharacterDetailScreen(
+    character: Character,
+    isFavorite: Boolean,
+    favoritesReady: Boolean,
+    onFavoriteClick: () -> Unit,
+    onBack: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -41,6 +48,14 @@ fun CharacterDetailScreen(character: Character, onBack: () -> Unit) {
                         text = character.name,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = {
+                    FavoriteButton(
+                        characterName = character.name,
+                        isFavorite = isFavorite,
+                        enabled = favoritesReady,
+                        onClick = onFavoriteClick,
                     )
                 },
                 navigationIcon = {
@@ -103,6 +118,9 @@ private fun CharacterDetailPreview() {
     MaterialTheme {
         CharacterDetailScreen(
             character = Character(1, "Rick Sanchez", "", "Alive", "Human", "Male", "Earth", "Earth"),
+            isFavorite = true,
+            favoritesReady = true,
+            onFavoriteClick = {},
             onBack = {},
         )
     }

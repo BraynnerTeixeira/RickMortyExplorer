@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.rickmortyexplorer.R
 import br.com.rickmortyexplorer.domain.model.Character
+import br.com.rickmortyexplorer.presentation.favorites.FavoriteButton
 import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
@@ -67,6 +68,9 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun CharactersScreen(
     onCharacterClick: (Character) -> Unit,
+    favoriteIds: Set<Int>,
+    favoritesReady: Boolean,
+    onFavoriteClick: (Int) -> Unit,
     viewModel: CharactersViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -143,6 +147,9 @@ fun CharactersScreen(
                             hasPaginationError = currentState.hasPaginationError,
                             onLoadNextPage = viewModel::loadNextPage,
                             onCharacterClick = onCharacterClick,
+                            favoriteIds = favoriteIds,
+                            favoritesReady = favoritesReady,
+                            onFavoriteClick = onFavoriteClick,
                         )
                     }
                 }
@@ -159,6 +166,9 @@ private fun CharacterList(
     hasPaginationError: Boolean = false,
     onLoadNextPage: () -> Unit = {},
     onCharacterClick: (Character) -> Unit,
+    favoriteIds: Set<Int>,
+    favoritesReady: Boolean,
+    onFavoriteClick: (Int) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -186,6 +196,13 @@ private fun CharacterList(
                     text = character.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                FavoriteButton(
+                    characterName = character.name,
+                    isFavorite = character.id in favoriteIds,
+                    enabled = favoritesReady,
+                    onClick = { onFavoriteClick(character.id) },
                 )
             }
         }
@@ -250,7 +267,7 @@ private fun CharacterListPreview() {
     )
     MaterialTheme {
         CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewHandler) {
-            CharacterList(characters, onCharacterClick = {})
+            CharacterList(characters, onCharacterClick = {}, favoriteIds = setOf(1), favoritesReady = true, onFavoriteClick = {})
         }
     }
 }
