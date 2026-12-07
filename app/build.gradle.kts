@@ -32,6 +32,7 @@ android {
 
 dependencies {
     implementation(libs.koin.android)
+    implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(platform(libs.androidx.compose.bom))
