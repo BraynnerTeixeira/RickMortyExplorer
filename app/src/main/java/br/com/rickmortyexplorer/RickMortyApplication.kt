@@ -1,0 +1,16 @@
+package br.com.rickmortyexplorer
+
+import android.app.Application
+import br.com.rickmortyexplorer.di.networkModule
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+
+class RickMortyApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        startKoin {
+            androidContext(this@RickMortyApplication)
+            modules(networkModule)
+        }
+    }
+}

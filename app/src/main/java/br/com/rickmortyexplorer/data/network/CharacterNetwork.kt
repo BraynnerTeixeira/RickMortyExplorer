@@ -1,0 +1,13 @@
+package br.com.rickmortyexplorer.data.network
+
+import okhttp3.ResponseBody
+import retrofit2.http.GET
+import retrofit2.http.Query
+
+interface CharacterNetwork {
+    @GET("character")
+    suspend fun getCharacters(
+        @Query("page") page: Int,
+        @Query("name") name: String? = null,
+    ): ResponseBody
+}

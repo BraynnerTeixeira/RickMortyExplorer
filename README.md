@@ -25,3 +25,8 @@ No Windows, use `gradlew.bat :app:assembleDebug`. O APK gerado estará em `app/b
 ## Organização
 
 O projeto usa Kotlin e Jetpack Compose em um único módulo `app`.
+
+## Bibliotecas
+
+- Koin para injeção de dependências.
+- Retrofit para comunicação com a API, com Gson para conversão de JSON.
