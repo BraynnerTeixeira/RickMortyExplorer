@@ -7,7 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
-import br.com.rickmortyexplorer.presentation.characters.CharactersScreen
+import br.com.rickmortyexplorer.presentation.navigation.AppNavigation
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             MaterialTheme {
-                CharactersScreen()
+                AppNavigation()
             }
         }
     }

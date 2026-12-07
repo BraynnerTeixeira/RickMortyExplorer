@@ -1,6 +1,7 @@
 package br.com.rickmortyexplorer.presentation.characters
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,8 +50,12 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun CharactersScreen(viewModel: CharactersViewModel = koinViewModel()) {
+fun CharactersScreen(
+    onCharacterClick: (Character) -> Unit,
+    viewModel: CharactersViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -73,7 +80,11 @@ fun CharactersScreen(viewModel: CharactersViewModel = koinViewModel()) {
                     if (currentState.characters.isEmpty()) {
                         StateMessage(stringResource(R.string.characters_empty))
                     } else {
-                        CharacterList(currentState.characters)
+                        CharacterList(
+                            characters = currentState.characters,
+                            listState = listState,
+                            onCharacterClick = onCharacterClick,
+                        )
                     }
                 }
             }
@@ -82,8 +93,13 @@ fun CharactersScreen(viewModel: CharactersViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun CharacterList(characters: List<Character>) {
+private fun CharacterList(
+    characters: List<Character>,
+    listState: LazyListState = rememberLazyListState(),
+    onCharacterClick: (Character) -> Unit,
+) {
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -93,6 +109,7 @@ private fun CharacterList(characters: List<Character>) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onCharacterClick(character) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -144,7 +161,7 @@ private fun CharacterListPreview() {
     )
     MaterialTheme {
         CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewHandler) {
-            CharacterList(characters)
+            CharacterList(characters, onCharacterClick = {})
         }
     }
 }

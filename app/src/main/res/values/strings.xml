@@ -6,4 +6,10 @@
     <string name="characters_empty">Nenhum personagem encontrado.</string>
     <string name="characters_error">Não foi possível carregar os personagens.</string>
     <string name="character_image_description">Imagem de %1$s</string>
+    <string name="back">Voltar</string>
+    <string name="character_status">Status</string>
+    <string name="character_species">Espécie</string>
+    <string name="character_gender">Gênero</string>
+    <string name="character_origin">Origem</string>
+    <string name="character_location">Última localização</string>
 </resources>
