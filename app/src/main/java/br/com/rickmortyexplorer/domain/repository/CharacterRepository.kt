@@ -1,7 +1,12 @@
 package br.com.rickmortyexplorer.domain.repository
 
 import br.com.rickmortyexplorer.domain.model.CharacterPage
+import br.com.rickmortyexplorer.domain.model.CharacterStatus
 
 interface CharacterRepository {
-    suspend fun getCharacters(page: Int, name: String? = null): CharacterPage
+    suspend fun getCharacters(
+        page: Int,
+        name: String? = null,
+        status: CharacterStatus = CharacterStatus.ALL,
+    ): CharacterPage
 }

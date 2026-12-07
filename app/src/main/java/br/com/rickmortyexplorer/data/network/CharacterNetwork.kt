@@ -9,5 +9,6 @@ interface CharacterNetwork {
     suspend fun getCharacters(
         @Query("page") page: Int,
         @Query("name") name: String? = null,
+        @Query("status") status: String? = null,
     ): CharacterPageResponse
 }

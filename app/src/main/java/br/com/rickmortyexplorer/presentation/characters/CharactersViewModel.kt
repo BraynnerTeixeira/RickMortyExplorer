@@ -2,6 +2,7 @@ package br.com.rickmortyexplorer.presentation.characters
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.rickmortyexplorer.domain.model.CharacterStatus
 import br.com.rickmortyexplorer.domain.usecase.GetCharactersUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -21,6 +22,9 @@ class CharactersViewModel(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
 
+    private val _selectedStatus = MutableStateFlow(CharacterStatus.ALL)
+    val selectedStatus = _selectedStatus.asStateFlow()
+
     private var currentPage = 1
     private var request: Job? = null
 
@@ -34,6 +38,12 @@ class CharactersViewModel(
         loadCharacters(debounce = true)
     }
 
+    fun selectStatus(status: CharacterStatus) {
+        if (_selectedStatus.value == status) return
+        _selectedStatus.value = status
+        loadCharacters()
+    }
+
     fun retry() {
         loadCharacters()
     }
@@ -45,10 +55,11 @@ class CharactersViewModel(
         _uiState.value = state.copy(isLoadingMore = true, hasPaginationError = false)
         val nextPage = currentPage + 1
         val query = _searchQuery.value.trim().ifEmpty { null }
+        val status = _selectedStatus.value
 
         request = viewModelScope.launch {
             try {
-                val result = getCharacters(page = nextPage, name = query)
+                val result = getCharacters(page = nextPage, name = query, status = status)
                 ensureActive()
                 currentPage = nextPage
                 _uiState.value = state.copy(
@@ -71,11 +82,12 @@ class CharactersViewModel(
         currentPage = 1
         _uiState.value = CharactersUiState.Loading
         val query = _searchQuery.value.trim().ifEmpty { null }
+        val status = _selectedStatus.value
 
         request = viewModelScope.launch {
             try {
                 if (debounce) delay(350.milliseconds)
-                val result = getCharacters(page = 1, name = query)
+                val result = getCharacters(page = 1, name = query, status = status)
                 ensureActive()
                 _uiState.value = CharactersUiState.Success(
                     characters = result.characters,

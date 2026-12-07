@@ -2,6 +2,8 @@ package br.com.rickmortyexplorer.presentation.characters
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -36,7 +39,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.rickmortyexplorer.R
 import br.com.rickmortyexplorer.domain.model.Character
+import br.com.rickmortyexplorer.domain.model.CharacterStatus
 import br.com.rickmortyexplorer.presentation.favorites.FavoriteButton
 import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
@@ -62,7 +65,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -75,9 +77,10 @@ fun CharactersScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedStatus by viewModel.selectedStatus.collectAsStateWithLifecycle()
     var searchText by rememberSaveable { mutableStateOf(searchQuery) }
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    var resetScrollOnResult by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) {
@@ -102,9 +105,9 @@ fun CharactersScreen(
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { query ->
+                        resetScrollOnResult = true
                         searchText = query
                         viewModel.search(query)
-                        scope.launch { listState.scrollToItem(0) }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.characters_search)) },
@@ -112,6 +115,30 @@ fun CharactersScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CharacterStatus.entries.forEach { status ->
+                        val label = when (status) {
+                            CharacterStatus.ALL -> R.string.status_all
+                            CharacterStatus.ALIVE -> R.string.status_alive
+                            CharacterStatus.DEAD -> R.string.status_dead
+                            CharacterStatus.UNKNOWN -> R.string.status_unknown
+                        }
+                        FilterChip(
+                            selected = status == selectedStatus,
+                            onClick = {
+                                if (status != selectedStatus) {
+                                    resetScrollOnResult = true
+                                    viewModel.selectStatus(status)
+                                            }
+                            },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+                }
             }
 
             when (val currentState = state) {
@@ -124,14 +151,21 @@ fun CharactersScreen(
                     if (currentState.characters.isEmpty()) {
                         StateMessage(stringResource(R.string.characters_empty))
                     } else {
+                        LaunchedEffect(resetScrollOnResult) {
+                            if (resetScrollOnResult) {
+                                listState.scrollToItem(0)
+                                resetScrollOnResult = false
+                            }
+                        }
                         LaunchedEffect(
                             listState,
                             currentState.characters.size,
                             currentState.hasNextPage,
                             currentState.isLoadingMore,
                             currentState.hasPaginationError,
+                            resetScrollOnResult,
                         ) {
-                            if (currentState.hasNextPage && !currentState.isLoadingMore && !currentState.hasPaginationError) {
+                            if (currentState.hasNextPage && !currentState.isLoadingMore && !currentState.hasPaginationError && !resetScrollOnResult) {
                                 snapshotFlow {
                                     val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
                                     lastVisible >= currentState.characters.lastIndex
