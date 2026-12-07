@@ -1,6 +1,8 @@
 package br.com.rickmortyexplorer.di
 
 import br.com.rickmortyexplorer.data.network.CharacterNetwork
+import br.com.rickmortyexplorer.data.repository.CharacterRepositoryImpl
+import br.com.rickmortyexplorer.domain.repository.CharacterRepository
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -14,6 +16,8 @@ val networkModule = module {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
+
+    single<CharacterRepository> { CharacterRepositoryImpl(get()) }
 
     single<CharacterNetwork> {
         get<Retrofit>().create(CharacterNetwork::class.java)
