@@ -10,4 +10,5 @@ val databaseModule = module {
         Room.databaseBuilder(androidContext(), CharacterDatabase::class.java, "characters.db").build()
     }
     single { get<CharacterDatabase>().characterCacheDao() }
+    single { get<CharacterDatabase>().favoriteCharacterDao() }
 }

@@ -1,5 +1,6 @@
 package br.com.rickmortyexplorer.presentation.favorites
 
+import br.com.rickmortyexplorer.domain.model.Character
 import br.com.rickmortyexplorer.domain.repository.FavoritesRepository
 import br.com.rickmortyexplorer.domain.usecase.ObserveFavoritesUseCase
 import br.com.rickmortyexplorer.domain.usecase.ToggleFavoriteUseCase
@@ -27,74 +28,77 @@ class FavoritesViewModelTest {
 
     @Test
     fun observesSavedFavoritesAndUpdatesWhenToggled() = runTest {
-        val repository = FakeFavoritesRepository(setOf(1))
+        val repository = FakeFavoritesRepository(listOf(rick))
         val viewModel = createViewModel(repository)
 
-        assertNull(viewModel.favoriteIds.value)
+        assertNull(viewModel.favorites.value)
         runCurrent()
-        assertEquals(setOf(1), viewModel.favoriteIds.value)
+        assertEquals(listOf(rick), viewModel.favorites.value)
 
-        viewModel.toggle(2)
+        viewModel.toggle(morty)
         runCurrent()
-        assertEquals(setOf(1, 2), viewModel.favoriteIds.value)
+        assertEquals(listOf(rick, morty), viewModel.favorites.value)
 
-        viewModel.toggle(1)
+        viewModel.toggle(rick)
         runCurrent()
-        assertEquals(setOf(2), viewModel.favoriteIds.value)
+        assertEquals(listOf(morty), viewModel.favorites.value)
     }
 
     @Test
     fun toggleIsIgnoredUntilFavoritesAreLoaded() = runTest {
-        val repository = FakeFavoritesRepository(emptySet())
+        val repository = FakeFavoritesRepository(emptyList())
         val viewModel = createViewModel(repository)
-        viewModel.toggle(1)
+        viewModel.toggle(rick)
         runCurrent()
 
-        assertEquals(emptySet<Int>(), viewModel.favoriteIds.value)
+        assertEquals(emptyList<Character>(), viewModel.favorites.value)
         assertEquals(0, repository.toggleCount)
     }
 
     @Test
     fun failedWriteReportsErrorAndKeepsExistingFavorites() = runTest {
-        val repository = FakeFavoritesRepository(setOf(1))
+        val repository = FakeFavoritesRepository(listOf(rick))
         repository.failWrite = true
         val viewModel = createViewModel(repository)
         runCurrent()
         val error = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { viewModel.errors.first() }
 
-        viewModel.toggle(2)
+        viewModel.toggle(morty)
         runCurrent()
 
         assertEquals(Unit, error.await())
-        assertEquals(setOf(1), viewModel.favoriteIds.value)
+        assertEquals(listOf(rick), viewModel.favorites.value)
     }
 
     @Test
     fun failedReadReportsErrorAndRetries() = runTest {
-        val repository = FakeFavoritesRepository(setOf(1))
+        val repository = FakeFavoritesRepository(listOf(rick))
         repository.failReads = 1
         val viewModel = createViewModel(repository)
         val error = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { viewModel.errors.first() }
 
         runCurrent()
         assertEquals(Unit, error.await())
-        assertNull(viewModel.favoriteIds.value)
+        assertNull(viewModel.favorites.value)
 
         advanceTimeBy(5000.milliseconds)
         runCurrent()
-        assertEquals(setOf(1), viewModel.favoriteIds.value)
+        assertEquals(listOf(rick), viewModel.favorites.value)
     }
+
+    private val rick = Character(1, "Rick", "rick.jpg", "Alive", "Human", "Male", "Earth", "Earth")
+    private val morty = Character(2, "Morty", "morty.jpg", "Alive", "Human", "Male", "Earth", "Earth")
 
     private fun createViewModel(repository: FavoritesRepository) =
         FavoritesViewModel(ObserveFavoritesUseCase(repository), ToggleFavoriteUseCase(repository))
 
-    private class FakeFavoritesRepository(initial: Set<Int>) : FavoritesRepository {
+    private class FakeFavoritesRepository(initial: List<Character>) : FavoritesRepository {
         private val ids = MutableStateFlow(initial)
         var failWrite = false
         var failReads = 0
         var toggleCount = 0
 
-        override fun observeFavorites(): Flow<Set<Int>> = kotlinx.coroutines.flow.flow {
+        override fun observeFavorites(): Flow<List<Character>> = kotlinx.coroutines.flow.flow {
             if (failReads > 0) {
                 failReads--
                 throw IOException()
@@ -102,10 +106,10 @@ class FavoritesViewModelTest {
             ids.collect { emit(it) }
         }
 
-        override suspend fun toggleFavorite(characterId: Int) {
+        override suspend fun toggleFavorite(character: Character) {
             toggleCount++
             if (failWrite) throw IOException()
-            ids.value = if (characterId in ids.value) ids.value - characterId else ids.value + characterId
+            ids.value = if (ids.value.any { it.id == character.id }) ids.value.filterNot { it.id == character.id } else ids.value + character
         }
     }
 }

@@ -29,6 +29,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,7 +75,8 @@ fun CharactersScreen(
     onCharacterClick: (Character) -> Unit,
     favoriteIds: Set<Int>,
     favoritesReady: Boolean,
-    onFavoriteClick: (Int) -> Unit,
+    onFavoriteClick: (Character) -> Unit,
+    onFavoritesClick: () -> Unit,
     viewModel: CharactersViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -102,19 +106,28 @@ fun CharactersScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { query ->
-                        resetScrollOnResult = true
-                        searchText = query
-                        viewModel.search(query)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.characters_search)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = searchText,
+                        onValueChange = { query ->
+                            resetScrollOnResult = true
+                            searchText = query
+                            viewModel.search(query)
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(stringResource(R.string.characters_search)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    )
+                    IconButton(onClick = onFavoritesClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_favorite_filled),
+                            contentDescription = stringResource(R.string.favorites_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -213,7 +226,7 @@ fun CharactersScreen(
 }
 
 @Composable
-private fun CharacterList(
+internal fun CharacterList(
     characters: List<Character>,
     listState: LazyListState = rememberLazyListState(),
     isLoadingMore: Boolean = false,
@@ -222,7 +235,7 @@ private fun CharacterList(
     onCharacterClick: (Character) -> Unit,
     favoriteIds: Set<Int>,
     favoritesReady: Boolean,
-    onFavoriteClick: (Int) -> Unit,
+    onFavoriteClick: (Character) -> Unit,
 ) {
     LazyColumn(
         state = listState,
@@ -256,7 +269,7 @@ private fun CharacterList(
                     characterName = character.name,
                     isFavorite = character.id in favoriteIds,
                     enabled = favoritesReady,
-                    onClick = { onFavoriteClick(character.id) },
+                    onClick = { onFavoriteClick(character) },
                 )
             }
         }
@@ -295,7 +308,7 @@ private fun CharacterListLoading() {
 }
 
 @Composable
-private fun StateMessage(message: String, onRetry: (() -> Unit)? = null) {
+internal fun StateMessage(message: String, onRetry: (() -> Unit)? = null) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

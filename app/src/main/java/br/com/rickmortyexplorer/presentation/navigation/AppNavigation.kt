@@ -21,6 +21,7 @@ import br.com.rickmortyexplorer.R
 import br.com.rickmortyexplorer.domain.model.Character
 import br.com.rickmortyexplorer.presentation.characters.CharacterDetailScreen
 import br.com.rickmortyexplorer.presentation.characters.CharactersScreen
+import br.com.rickmortyexplorer.presentation.favorites.FavoritesScreen
 import br.com.rickmortyexplorer.presentation.favorites.FavoritesViewModel
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,12 +30,16 @@ import org.koin.compose.viewmodel.koinViewModel
 private data object Characters : NavKey
 
 @Serializable
+private data object Favorites : NavKey
+
+@Serializable
 private data class CharacterDetail(val character: Character) : NavKey
 
 @Composable
 fun AppNavigation(favoritesViewModel: FavoritesViewModel = koinViewModel()) {
     val backStack = rememberNavBackStack(Characters)
-    val favoriteIds by favoritesViewModel.favoriteIds.collectAsStateWithLifecycle()
+    val favorites by favoritesViewModel.favorites.collectAsStateWithLifecycle()
+    val favoriteIds = favorites.orEmpty().map { it.id }.toSet()
     val snackbarHostState = remember { SnackbarHostState() }
     val errorMessage = stringResource(R.string.favorites_error)
 
@@ -56,17 +61,26 @@ fun AppNavigation(favoritesViewModel: FavoritesViewModel = koinViewModel()) {
                         onCharacterClick = { character ->
                             backStack.add(CharacterDetail(character))
                         },
-                        favoriteIds = favoriteIds.orEmpty(),
-                        favoritesReady = favoriteIds != null,
+                        favoriteIds = favoriteIds,
+                        favoritesReady = favorites != null,
                         onFavoriteClick = favoritesViewModel::toggle,
+                        onFavoritesClick = { backStack.add(Favorites) },
+                    )
+                }
+                entry<Favorites> {
+                    FavoritesScreen(
+                        favorites = favorites,
+                        onCharacterClick = { backStack.add(CharacterDetail(it)) },
+                        onFavoriteClick = favoritesViewModel::toggle,
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<CharacterDetail> { destination ->
                     CharacterDetailScreen(
                         character = destination.character,
-                        isFavorite = destination.character.id in favoriteIds.orEmpty(),
-                        favoritesReady = favoriteIds != null,
-                        onFavoriteClick = { favoritesViewModel.toggle(destination.character.id) },
+                        isFavorite = destination.character.id in favoriteIds,
+                        favoritesReady = favorites != null,
+                        onFavoriteClick = { favoritesViewModel.toggle(destination.character) },
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }

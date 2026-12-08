@@ -7,8 +7,8 @@ Aplicativo Android para explorar os personagens de Rick and Morty. Os dados são
 - Listagem de personagens com nome e imagem.
 - Busca por nome e filtro por status: todos, vivos, mortos ou desconhecidos.
 - Paginação automática ao chegar ao fim da lista.
-- Tela de detalhes com imagem, status, espécie, gênero, origem e última localização.
-- Favoritos disponíveis na lista e nos detalhes, preservados após fechar o aplicativo.
+- Tela de detalhes com imagem, status, espécie, gênero, origem e localização.
+- Favoritos disponíveis na lista e nos detalhes, com uma lista própria acessível sem conexão e preservada após fechar o aplicativo.
 - Exibição da última lista salva quando a primeira página não pode ser carregada por uma falha de conexão.
 
 A interface apresenta estados de carregamento, lista vazia e erro. É possível tentar novamente após uma falha no carregamento inicial ou de uma página.
@@ -84,7 +84,7 @@ Os ViewModels mantêm os dados durante mudanças de configuração, como a rota�
 
 ## Dados locais
 
-Os IDs dos favoritos são armazenados no Preferences DataStore e observados por `Flow`, mantendo a lista e os detalhes sincronizados.
+Os personagens favoritos são armazenados no Room e observados por `Flow`, mantendo a lista e os detalhes sincronizados.
 
 O Room guarda a última consulta bem-sucedida e as páginas carregadas. Se a primeira página falhar por um erro de conexão e houver uma lista salva, ela pode ser exibida com um aviso. Na abertura inicial, são recuperados também o nome e o status da consulta salva. Ao mudar os filtros, o cache só é usado quando corresponde à consulta atual.
 
@@ -103,8 +103,7 @@ O armazenamento local é um cache da última consulta.
 - **Navigation 3:** navegação entre lista e detalhes.
 - **Koin:** criação e fornecimento das dependências.
 - **Retrofit e Gson:** chamadas REST e conversão das respostas JSON.
-- **Room e KSP:** persistência da última lista e geração do código de acesso ao banco.
-- **Preferences DataStore:** armazenamento dos IDs favoritos.
+- **Room e KSP:** persistência da última lista e dos favoritos, com geração do código de acesso ao banco.
 - **Coil:** carregamento das imagens.
 - **Coroutines e Flow:** operações assíncronas e observação de estado.
 - **JUnit e Coroutines Test:** testes unitários e controle das corrotinas nos testes.

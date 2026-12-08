@@ -11,12 +11,14 @@
     <string name="character_species">Espécie</string>
     <string name="character_gender">Gênero</string>
     <string name="character_origin">Origem</string>
-    <string name="character_location">Última localização</string>
+    <string name="character_location">Localização</string>
     <string name="characters_search">Buscar por nome</string>
     <string name="characters_page_error">Não foi possível carregar mais personagens.</string>
     <string name="retry">Tentar novamente</string>
     <string name="add_favorite">Adicionar %1$s aos favoritos</string>
     <string name="remove_favorite">Remover %1$s dos favoritos</string>
+    <string name="favorites_title">Favoritos</string>
+    <string name="favorites_empty">Você ainda não tem personagens favoritos.</string>
     <string name="favorites_error">Não foi possível acessar os favoritos.</string>
     <string name="status_all">Todos</string>
     <string name="status_alive">Vivos</string>
