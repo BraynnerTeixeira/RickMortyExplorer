@@ -11,5 +11,6 @@ class GetCharactersUseCase(
         page: Int,
         name: String? = null,
         status: CharacterStatus = CharacterStatus.ALL,
-    ): CharacterPage = repository.getCharacters(page, name, status)
+        restoreLastCache: Boolean = false,
+    ): CharacterPage = repository.getCharacters(page, name, status, restoreLastCache)
 }

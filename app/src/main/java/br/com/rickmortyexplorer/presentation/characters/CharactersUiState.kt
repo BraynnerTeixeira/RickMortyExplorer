@@ -10,6 +10,8 @@ sealed interface CharactersUiState {
     data class Success(
         val characters: List<Character>,
         val hasNextPage: Boolean,
+        val isFromCache: Boolean = false,
+        val cachedName: String? = null,
         val isLoadingMore: Boolean = false,
         val hasPaginationError: Boolean = false,
     ) : CharactersUiState

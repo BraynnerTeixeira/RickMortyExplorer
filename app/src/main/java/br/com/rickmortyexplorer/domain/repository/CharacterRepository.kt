@@ -8,5 +8,6 @@ interface CharacterRepository {
         page: Int,
         name: String? = null,
         status: CharacterStatus = CharacterStatus.ALL,
+        restoreLastCache: Boolean = false,
     ): CharacterPage
 }

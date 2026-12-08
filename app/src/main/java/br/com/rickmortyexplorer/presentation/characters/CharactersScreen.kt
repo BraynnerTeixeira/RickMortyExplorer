@@ -148,6 +148,26 @@ fun CharactersScreen(
                     onRetry = viewModel::retry,
                 )
                 is CharactersUiState.Success -> {
+                    LaunchedEffect(currentState.isFromCache, currentState.cachedName) {
+                        if (currentState.isFromCache) {
+                            searchText = currentState.cachedName.orEmpty()
+                        }
+                    }
+                    if (currentState.isFromCache) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.characters_cached),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            TextButton(onClick = viewModel::retry) {
+                                Text(stringResource(R.string.refresh))
+                            }
+                        }
+                    }
                     if (currentState.characters.isEmpty()) {
                         StateMessage(stringResource(R.string.characters_empty))
                     } else {

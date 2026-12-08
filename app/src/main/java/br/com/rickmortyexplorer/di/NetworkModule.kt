@@ -17,7 +17,7 @@ val networkModule = module {
             .build()
     }
 
-    single<CharacterRepository> { CharacterRepositoryImpl(get()) }
+    single<CharacterRepository> { CharacterRepositoryImpl(get(), get()) }
 
     single<CharacterNetwork> {
         get<Retrofit>().create(CharacterNetwork::class.java)

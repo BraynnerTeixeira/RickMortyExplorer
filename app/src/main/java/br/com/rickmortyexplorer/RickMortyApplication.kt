@@ -1,6 +1,7 @@
 package br.com.rickmortyexplorer
 
 import android.app.Application
+import br.com.rickmortyexplorer.di.databaseModule
 import br.com.rickmortyexplorer.di.favoritesModule
 import br.com.rickmortyexplorer.di.networkModule
 import br.com.rickmortyexplorer.di.useCaseModule
@@ -13,7 +14,7 @@ class RickMortyApplication : Application() {
         super.onCreate()
         startKoin {
             androidContext(this@RickMortyApplication)
-            modules(networkModule, favoritesModule, useCaseModule, viewModelModule)
+            modules(networkModule, databaseModule, favoritesModule, useCaseModule, viewModelModule)
         }
     }
 }

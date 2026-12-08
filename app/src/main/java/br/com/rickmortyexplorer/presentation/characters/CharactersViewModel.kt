@@ -29,7 +29,7 @@ class CharactersViewModel(
     private var request: Job? = null
 
     init {
-        loadCharacters()
+        loadCharacters(restoreLastCache = true)
     }
 
     fun search(query: String) {
@@ -77,7 +77,7 @@ class CharactersViewModel(
         }
     }
 
-    private fun loadCharacters(debounce: Boolean = false) {
+    private fun loadCharacters(debounce: Boolean = false, restoreLastCache: Boolean = false) {
         request?.cancel()
         currentPage = 1
         _uiState.value = CharactersUiState.Loading
@@ -87,11 +87,17 @@ class CharactersViewModel(
         request = viewModelScope.launch {
             try {
                 if (debounce) delay(350.milliseconds)
-                val result = getCharacters(page = 1, name = query, status = status)
+                val result = getCharacters(page = 1, name = query, status = status, restoreLastCache = restoreLastCache)
                 ensureActive()
+                if (result.isFromCache) {
+                    _searchQuery.value = result.cachedName.orEmpty()
+                    _selectedStatus.value = result.cachedStatus
+                }
                 _uiState.value = CharactersUiState.Success(
                     characters = result.characters,
                     hasNextPage = result.hasNextPage,
+                    isFromCache = result.isFromCache,
+                    cachedName = result.cachedName,
                 )
             } catch (exception: CancellationException) {
                 throw exception

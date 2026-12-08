@@ -22,4 +22,6 @@
     <string name="status_alive">Vivos</string>
     <string name="status_dead">Mortos</string>
     <string name="status_unknown">Desconhecidos</string>
+    <string name="characters_cached">Não foi possível atualizar. Exibindo lista salva.</string>
+    <string name="refresh">Atualizar</string>
 </resources>
